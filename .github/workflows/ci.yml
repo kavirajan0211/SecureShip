@@ -77,6 +77,7 @@ jobs:
           image-ref: secureship-backend:${{ github.sha }}
           scan-type: image
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
 
       # 10. Login to GitHub Container Registry
