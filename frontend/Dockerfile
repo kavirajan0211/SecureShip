@@ -1,5 +1,8 @@
 
-FROM nginx:alpine
+FROM nginx:stable-alpine
+
+# Upgrade Alpine packages to patched versions
+RUN apk upgrade --no-cache
 
 # Create a non-root user for Nginx
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
