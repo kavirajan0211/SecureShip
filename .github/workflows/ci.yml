@@ -83,6 +83,20 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+      
+      - name: Verify AWS Role Secret
+        if: github.event_name == 'push'
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE_ARN" ]; then
+            echo "AWS_ROLE_ARN secret is missing or empty"
+            exit 1
+          else
+            echo "AWS_ROLE_ARN secret is available"
+          fi
+
+      
       # 10. Configure AWS credentials using GitHub OIDC
       - name: Configure AWS Credentials
         if: github.event_name == 'push'
