@@ -96,7 +96,15 @@ jobs:
             echo "AWS_ROLE_ARN secret is available"
           fi
 
-      
+
+      - name: Check GitHub OIDC Context
+        if: github.event_name == 'push'
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF"
+          echo "Event: $GITHUB_EVENT_NAME"
+
+          
       # 10. Configure AWS credentials using GitHub OIDC
       - name: Configure AWS Credentials
         if: github.event_name == 'push'
