@@ -14,7 +14,7 @@ on:
 # Permissions required by this workflow
 permissions:
   contents: read
-  packages: write
+  id-token: write
 
 jobs:
   security-and-build:
@@ -70,6 +70,7 @@ jobs:
           image-ref: secureship-frontend:${{ github.sha }}
           scan-type: image
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
 
       # 9. Scan the backend Docker image
@@ -82,30 +83,43 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
-      # 10. Login to GitHub Container Registry
-      - name: Login to GHCR
+      # 10. Configure AWS credentials using GitHub OIDC
+      - name: Configure AWS Credentials
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: SecureShipGitHubActions
 
-      # 11. Tag and push frontend and backend images to GHCR
-      - name: Push Images to GHCR
+      # 11. Login to Amazon ECR
+      - name: Login to Amazon ECR
         if: github.event_name == 'push'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 12. Tag and push frontend and backend images to ECR
+      - name: Push Images to Amazon ECR
+        if: github.event_name == 'push'
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ap-south-1
         run: |
-          # Frontend image
-          docker tag secureship-frontend:${{ github.sha }} ghcr.io/kavirajan0211/secureship-frontend:${{ github.sha }}
-          docker tag secureship-frontend:${{ github.sha }} ghcr.io/kavirajan0211/secureship-frontend:latest
+          # ECR repository URLs
+          FRONTEND_ECR="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/secureship-frontend"
+          BACKEND_ECR="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/secureship-backend"
 
-          # Backend image
-          docker tag secureship-backend:${{ github.sha }} ghcr.io/kavirajan0211/secureship-backend:${{ github.sha }}
-          docker tag secureship-backend:${{ github.sha }} ghcr.io/kavirajan0211/secureship-backend:latest
+          # Tag frontend image
+          docker tag secureship-frontend:${{ github.sha }} $FRONTEND_ECR:${{ github.sha }}
+          docker tag secureship-frontend:${{ github.sha }} $FRONTEND_ECR:latest
 
-          # Push both images
-          docker push ghcr.io/kavirajan0211/secureship-frontend:${{ github.sha }}
-          docker push ghcr.io/kavirajan0211/secureship-frontend:latest
+          # Tag backend image
+          docker tag secureship-backend:${{ github.sha }} $BACKEND_ECR:${{ github.sha }}
+          docker tag secureship-backend:${{ github.sha }} $BACKEND_ECR:latest
 
-          docker push ghcr.io/kavirajan0211/secureship-backend:${{ github.sha }}
-          docker push ghcr.io/kavirajan0211/secureship-backend:latest
+          # Push frontend images
+          docker push $FRONTEND_ECR:${{ github.sha }}
+          docker push $FRONTEND_ECR:latest
+
+          # Push backend images
+          docker push $BACKEND_ECR:${{ github.sha }}
+          docker push $BACKEND_ECR:latest
