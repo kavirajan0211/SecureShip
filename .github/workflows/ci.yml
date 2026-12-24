@@ -96,13 +96,21 @@ jobs:
             echo "AWS_ROLE_ARN secret is available"
           fi
 
-
-      - name: Check GitHub OIDC Context
+          
+      - name: Inspect GitHub OIDC Claims
         if: github.event_name == 'push'
-        run: |
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Branch: $GITHUB_REF"
-          echo "Event: $GITHUB_EVENT_NAME"
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+            const payload = token.split('.')[1];
+            const decoded = JSON.parse(
+              Buffer.from(payload, 'base64url').toString()
+            );
+
+            console.log("OIDC Issuer:", decoded.iss);
+            console.log("OIDC Audience:", decoded.aud);
+            console.log("OIDC Subject:", decoded.sub);
 
           
       # 10. Configure AWS credentials using GitHub OIDC
