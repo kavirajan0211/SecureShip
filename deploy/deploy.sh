@@ -5,7 +5,11 @@ set -euo pipefail
 # SecureShip deployment configuration
 AWS_REGION="ap-south-1"
 AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-SECRET_ARN="arn:aws:secretsmanager:ap-south-1:690825354956:secret:rds!db-a6ef4bd1-4792-4c12-b911-b6544b9b5dd8-mhD4of"
+SECRET_ARN=$(aws ssm get-parameter \
+  --name "/secureship/production/rds-secret-arn" \
+  --region "$AWS_REGION" \
+  --query "Parameter.Value" \
+  --output text)
 IMAGE_TAG="${1:-latest}"
 
 PROJECT_DIR="/opt/secureship"
