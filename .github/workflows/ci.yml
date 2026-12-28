@@ -123,3 +123,65 @@ jobs:
           # Push backend images
           docker push $BACKEND_ECR:${{ github.sha }}
           docker push $BACKEND_ECR:latest
+
+      # 13. Deploy to EC2 through AWS Systems Manager
+      - name: Deploy to EC2 through SSM
+        if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          # Prepare commands for EC2
+          COMMANDS=$(jq -n \
+            --arg compose_url "https://raw.githubusercontent.com/kavirajan0211/SecureShip/${GITHUB_SHA}/deploy/docker-compose.prod.yml" \
+            --arg script_url "https://raw.githubusercontent.com/kavirajan0211/SecureShip/${GITHUB_SHA}/deploy/deploy.sh" \
+            --arg image_tag "$GITHUB_SHA" \
+            '{
+              commands: [
+                "set -euo pipefail",
+                "mkdir -p /opt/secureship/deploy",
+                ("curl -fsSL " + $compose_url + " -o /opt/secureship/deploy/docker-compose.prod.yml"),
+                ("curl -fsSL " + $script_url + " -o /opt/secureship/deploy/deploy.sh"),
+                "chmod 700 /opt/secureship/deploy/deploy.sh",
+                ("/opt/secureship/deploy/deploy.sh " + $image_tag)
+              ]
+            }')
+
+          # Send deployment command to SecureShip EC2 instances
+          COMMAND_ID=$(aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --targets "Key=tag:Project,Values=SecureShip" \
+            --parameters "$COMMANDS" \
+            --comment "SecureShip deployment ${GITHUB_SHA}" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM Command ID: $COMMAND_ID"
+
+          # Wait for all targeted instances to complete deployment
+          for attempt in $(seq 1 60); do
+            INVOCATIONS=$(aws ssm list-command-invocations \
+              --command-id "$COMMAND_ID" \
+              --details \
+              --output json)
+
+            TOTAL=$(echo "$INVOCATIONS" | jq '.CommandInvocations | length')
+
+            if [ "$TOTAL" -gt 0 ] && \
+              echo "$INVOCATIONS" | jq -e \
+              '[.CommandInvocations[].Status] | all(. == "Success")' >/dev/null; then
+              echo "Deployment succeeded on all target instances."
+              exit 0
+            fi
+
+            if echo "$INVOCATIONS" | jq -e \
+              '[.CommandInvocations[].Status] | any(. == "Failed" or . == "TimedOut" or . == "Cancelled" or . == "Cancelling")' >/dev/null; then
+              echo "$INVOCATIONS" | jq -r \
+                '.CommandInvocations[] | "\(.InstanceId): \(.Status) - \(.StatusDetails)"'
+              exit 1
+            fi
+
+            sleep 10
+          done
+
+          echo "Deployment did not complete within the expected time."
+          exit 1
