@@ -2,3 +2,8 @@
 venv/
 __pycache__/
 *.pyc
+
+# Production deployment secrets
+deploy/.env
+deploy/.env.*
+!deploy/.env.example
