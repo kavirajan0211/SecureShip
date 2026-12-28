@@ -33,7 +33,11 @@ SECRET_JSON=$(aws secretsmanager get-secret-value \
   --output text)
 
 # Extract credentials from the RDS secret
-DB_HOST=$(printf '%s' "$SECRET_JSON" | jq -er '.host')
+DB_HOST=$(aws ssm get-parameter \
+  --name "/secureship/production/rds-endpoint" \
+  --region "$AWS_REGION" \
+  --query "Parameter.Value" \
+  --output text)
 MYSQL_DATABASE="secureship"
 MYSQL_USER=$(printf '%s' "$SECRET_JSON" | jq -er '.username')
 MYSQL_PASSWORD=$(printf '%s' "$SECRET_JSON" | jq -er '.password')
