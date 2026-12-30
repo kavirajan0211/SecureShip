@@ -1,55 +1,135 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#101c3a">
-    <title>SecureShip | Cloud Task Manager</title>
+    <meta name="theme-color" content="#0f3d4c">
+    <title>SecureShip v2 | Cloud Task Manager</title>
     <link rel="stylesheet" href="style.css">
+
+    <!-- Version 2 look. These rules override style.css. -->
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: block;
+            background: #dfe9ea;
+            color: #102a33;
+            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        }
+        body .container {
+            box-sizing: border-box;
+            width: auto;
+            max-width: 620px;
+            margin: 32px auto;
+            padding: 0;
+            background: #fff;
+            border: 2px solid #0f3d4c;
+            border-radius: 6px;
+            overflow: hidden;
+            text-align: left;
+        }
+        body header {
+            margin: 0;
+            padding: 28px;
+            background: #0f3d4c;
+            color: #fff;
+            border-bottom: 8px solid #e4572e; /* ship waterline */
+            text-align: left;
+        }
+        body header h1 { margin: 0; color: #fff; font-size: 2.6rem; }
+        body header p { margin: 8px 0 0; color: #d5e7ea; }
+        body .pipeline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 20px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+        body .pipeline li {
+            margin: 0;
+            padding: 5px 12px;
+            border: 1px solid #7fb2bb;
+            border-radius: 3px;
+            background: transparent;
+            color: #fff;
+            font-size: 0.85rem;
+        }
+        body .task-form, body .task-section { margin: 0; padding: 24px 28px 8px; }
+        body .task-form { display: block; }
+        body h2 { margin: 0 0 12px; color: #102a33; font-size: 1.25rem; text-align: left; }
+        body .input-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        body #taskInput {
+            flex: 1 1 220px;
+            min-width: 0;
+            margin: 0;
+            padding: 12px;
+            border: 2px solid #9bb8bd;
+            border-radius: 4px;
+            font: inherit;
+        }
+        body #addTaskBtn {
+            margin: 0;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 4px;
+            background: #0f3d4c;
+            color: #fff;
+            font: inherit;
+            cursor: pointer;
+        }
+        body #addTaskBtn:hover { background: #175a6f; }
+        body #taskInput:focus-visible, body button:focus-visible { outline: 3px solid #e4572e; outline-offset: 2px; }
+        body #taskList { margin: 0; padding: 0; list-style: none; }
+        body footer {
+            margin: 16px 0 0;
+            padding: 14px 28px;
+            border-top: 1px solid #c9dadd;
+            color: #4b676f;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        @media (max-width: 660px) {
+            body .container { margin: 12px; }
+        }
+    </style>
 </head>
 <body>
 
     <div class="container">
 
         <header>
-            <p>🛡️ SECURESHIP CLOUD PLATFORM</p>
             <h1>SecureShip</h1>
-            <h2>Ship Secure. Stay Organized.</h2>
-            <p>
-                A cloud-powered task management platform
-                built with modern DevSecOps practices.
-            </p>
-            <p>
-                ☁️ AWS CLOUD &nbsp; | &nbsp;
-                🔐 DEVSECOPS &nbsp; | &nbsp;
-                ⚙️ AUTOMATED CI/CD
-            </p>
-            <p>● SYSTEM ACTIVE</p>
+            <p>Version 2. Plan your work and ship it securely.</p>
+            <ol class="pipeline" aria-label="How each release is delivered">
+                <li>Commit</li>
+                <li>Scan</li>
+                <li>Build</li>
+                <li>Deploy</li>
+            </ol>
         </header>
 
         <section class="task-form">
-            <h2>Create Your Next Task</h2>
-            <p>Turn your plans into progress.</p>
-
-            <input
-                type="text"
-                id="taskInput"
-                placeholder="Enter a new task"
-            >
-
-            <button id="addTaskBtn">+ Add Task</button>
+            <h2>Add a task</h2>
+            <div class="input-row">
+                <input
+                    type="text"
+                    id="taskInput"
+                    placeholder="What needs to be done?"
+                    aria-label="New task"
+                >
+                <button id="addTaskBtn">Add Task</button>
+            </div>
         </section>
 
         <section class="task-section">
-            <h2>My Tasks</h2>
-            <p>Your personal productivity workspace.</p>
+            <h2>My tasks</h2>
             <ul id="taskList"></ul>
         </section>
 
         <footer>
-            <p>🛡️ SecureShip | Built for secure cloud productivity</p>
-            <p>Powered by AWS Infrastructure</p>
+            SecureShip v2, running on AWS
         </footer>
 
     </div>
